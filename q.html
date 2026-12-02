@@ -362,7 +362,7 @@
     $('pbody').innerHTML = h;
   }
   function slabSVG(P) {
-    var W = 300, H = 170, x0 = 40, y0 = 20, w = 200, h = Math.max(70, Math.min(130, Math.round(200 * P.lx / P.ly)));
+    var W = 340, x0 = 100, y0 = 24, w = 200, h = Math.max(70, Math.min(130, Math.round(200 * P.lx / P.ly))), H = y0 + h + 44;
     var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:340px" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="12">';
     o += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" fill="#eef3f8" stroke="#222" stroke-width="2"/>';
     o += '<text x="' + (x0 + w / 2) + '" y="' + (y0 + h / 2 + 4) + '" text-anchor="middle">slab, ' + P.h + ' mm thick</text>';
