@@ -101,11 +101,12 @@
   var API = 'https://script.google.com/macros/s/AKfycbz5eDIWKgR1cKuTKzKCu_HIky4g_hIT6c_civEEX-jo-yvkA9Ho2xFjTNP9-WIIoesV/exec';
   var $ = function (id) { return document.getElementById(id); };
   var f = $('f'), msg = $('msg'), go = $('go');
-  var token = '', fromLink = false, ovrOn = false, lockTimer = null, quizTimer = null, offset = 0, deadline = 0, cur = null;
+  var join = '', token = '', fromLink = false, ovrOn = false, lockTimer = null, quizTimer = null, offset = 0, deadline = 0, cur = null;
 
   // the card id comes from the QR code (?c=...) or is typed by hand; the token never stays in the address bar
+  try { join = clean(new URLSearchParams(location.search).get('j')); } catch (e) {}   // shared class link: kept in the address so a reload still works
   try {
-    var p = new URLSearchParams(location.search).get('c');
+    var p = join ? null : new URLSearchParams(location.search).get('c');
     if (p) { token = clean(p); fromLink = true; sessionStorage.setItem('cq_tok', token); history.replaceState(null, '', location.pathname); }
     else { token = sessionStorage.getItem('cq_tok') || ''; fromLink = !!token; }
   } catch (e) {}
@@ -137,6 +138,13 @@
     t(); lockTimer = setInterval(t, 1000);
   }
   function landing() {
+    if (join) {
+      fromLink = true; $('gid').hidden = true; $('code').hidden = true; document.querySelector('label[for=code]').hidden = true;
+      $('gname').hidden = false; $('ovrp').hidden = true; $('entryhead').textContent = 'Enter your details to start';
+      document.querySelector('label[for=name]').textContent = 'Full name';
+      document.querySelector('#entry > p.hint').textContent = 'The timer starts when you press Enter the quiz. One attempt per student, on one phone or computer.';
+      return;
+    }
     $('gid').hidden = fromLink;                 // typed by hand: show the Card ID box
     if (!fromLink) { $('entryhead').textContent = 'Type the details on your card'; return; }
     busy('Checking your card. This can take a few seconds.');
@@ -149,6 +157,17 @@
   // ---- entering
   f.addEventListener('submit', function (ev) {
     ev.preventDefault();
+    if (join) {
+      var jb = { action: 'cjoin', join: join, idx: $('idx').value.trim(), name: $('name').value, dev: dev() };
+      if (!jb.idx) { say('Enter your index number.', 'err'); return; }
+      go.disabled = true; busy('Checking your details. This can take up to 10 seconds.');
+      post(jb).then(function (j) {
+        go.disabled = false;
+        if (j && j.ok) { token = j.token; showQuiz(j); return; }
+        say((j && j.msg) || 'Something went wrong.', 'err');
+      }).catch(function () { go.disabled = false; say('Network problem. Try again.', 'err'); });
+      return;
+    }
     var tok = fromLink ? token : clean($('cid').value);
     if (!tok) { say('Type the Card ID from your card.', 'err'); return; }
     var body = { token: tok, idx: $('idx').value.trim(), code: $('code').value, name: $('name').value, dev: dev() };
@@ -375,7 +394,7 @@
     var Ap = P.Ap;
     var rows = [['Short span, lx', P.lx + ' m'], ['Long span, ly', P.ly + ' m'], ['Slab thickness, h', P.h + ' mm'], ['Finishes and services (dead load), added to self-weight', P.fin + ' kN/m²'], ['Characteristic imposed load, qk', P.qk + ' kN/m²'],
                 ['Bars in both directions', 'T' + P.phi + ' (fy = 500 N/mm²), cover to the main bars 25 mm; short-span bars in the bottom layer, long-span bars on top of them'], ['Short-span bars provided (bottom layer)', 'T' + P.phi + ' at ' + P.s + ' mm c/c = ' + Ap + ' mm²/m'], ['Concrete strength, fcu', P.fcu + ' N/mm²'], ['Unit weight of concrete', '25 kN/m³']];
-    var h = '<p><strong>Your slab.</strong> A rectangular slab is simply supported on four sides and its corners are held down. Design a 1 m wide strip in each direction. The numbers are yours alone.</p>' + slabSVG(P) + tbl(rows);
+    var h = '<p><strong>Your slab.</strong> A rectangular slab is simply supported on four sides and its corners are held down. Design a 1 m wide strip in each direction.</p>' + slabSVG(P) + tbl(rows);
     h += '<p>Design the slab to BS 8110, using the code. Give each answer as a number: moments, n and fs to 2 decimals, steel areas to the nearest whole number, v to 3 decimals, the allowable ratio to 1 decimal.</p>';
     h += qlist(['The design ultimate load on the slab, n, in kN/m².', 'The bending moment per metre width in the short-span direction, msx, in kNm/m.', 'The bending moment per metre width in the long-span direction, msy, in kNm/m.', 'The tension steel required in the short-span direction, Asx, in mm²/m.', 'The tension steel required in the long-span direction, Asy, in mm²/m.', 'The shear stress, v, at the support of the short-span strip, in N/mm².', 'The service stress, fs, in the short-span steel, in N/mm².', 'The allowable span/effective depth ratio for the short span (deflection check), no unit.']);
     $('pbody').innerHTML = h;
